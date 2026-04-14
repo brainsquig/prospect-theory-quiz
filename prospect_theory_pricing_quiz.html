@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prospect Theory Quiz</title>
+<style>
+body { font-family: Arial, sans-serif; max-width: 980px; margin: auto; padding: 24px; line-height: 1.45; }
+h1, h2 { margin-bottom: 10px; }
+.scoreboard { position: sticky; top: 0; background: #fff; padding: 14px 16px; border: 1px solid #ddd; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+.scoreboard strong { margin-right: 18px; }
+.section-note { color: #555; margin-top: 0; }
+.question { margin-bottom: 32px; padding: 18px; border: 1px solid #e3e3e3; border-radius: 14px; }
+.question p { margin-top: 0; }
+.options { display: flex; flex-direction: column; gap: 8px; }
+button.option-btn { margin: 0; padding: 10px 14px; text-align: left; border: 1px solid #ccc; border-radius: 10px; background: #fafafa; cursor: pointer; }
+button.option-btn:hover:not(:disabled) { background: #f0f0f0; }
+button.option-btn:disabled { cursor: default; opacity: 0.95; }
+button.correct-choice { border-color: #2e7d32; background: #edf7ee; }
+button.wrong-choice { border-color: #c62828; background: #fdeeee; }
+.explanation { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #f7f7f7; color: #333; }
+.correct { color: #2e7d32; font-weight: bold; }
+.incorrect { color: #c62828; font-weight: bold; }
+.final-score { margin-top: 28px; padding: 18px; border: 1px solid #ddd; border-radius: 14px; background: #fcfcfc; }
+</style>
+</head>
+<body>
+<h1>Prospect Theory Pricing Quiz</h1>
+<div class="scoreboard">
+  <strong>Total score: <span id="score-total">0</span>/<span id="score-max">20</span></strong>
+  <strong>Easy: <span id="score-easy">0</span>/10</strong>
+  <strong>Difficult: <span id="score-hard">0</span>/10</strong>
+  <span>Each question is graded once. After you answer, the correct answer and logic appear immediately.</span>
+</div>
+
+<h2>Easy Set</h2>
+<p class="section-note">These focus on straightforward applications of loss aversion, reference points, and diminishing sensitivity.</p>
+<div id="easy"></div>
+
+<h2>Difficult Set</h2>
+<p class="section-note">These involve tradeoffs between keeping the base price attractive and steering people toward or away from add-ons.</p>
+<div id="hard"></div>
+
+<script>
+const easy = [
+{
+q: "Coffee shop wants to reduce disposable cups.",
+options: [
+"A. $3 coffee",
+"B. $2.75 coffee + $0.25 cup fee"
+],
+correct: 1,
+exp: "The cup fee is framed as an extra loss, and losses loom larger than equivalent gains. So a fee is usually better than an equivalent discount for getting people to bring reusable cups."
+},
+{
+q: "Bank wants fewer late payments.",
+options: [
+"A. $25 late fee",
+"B. $25 on-time discount"
+],
+correct: 0,
+exp: "A late fee is a loss, while missing a discount is just a foregone gain. Prospect theory predicts the fee should be more effective because losses hurt more."
+},
+{
+q: "Online store wants higher conversion.",
+options: [
+"A. $25 item + $5 shipping",
+"B. $30 with free shipping"
+],
+correct: 1,
+exp: "A separate shipping charge feels like an extra loss at checkout. Bundling it into the total removes that extra pain point and usually improves conversion."
+},
+{
+q: "Company wants more premium adoption.",
+options: [
+"A. Basic $10, Pro +$10",
+"B. Pro $20, save $10 with Basic"
+],
+correct: 1,
+exp: "If Pro is the reference point, choosing Basic feels like giving something up or losing $10 of value. That makes the premium option more attractive."
+},
+{
+q: "Retailer offers a $10 discount. In which case should it feel bigger to consumers?",
+options: [
+"A. $10 off a $20 item",
+"B. $10 off a $200 item"
+],
+correct: 0,
+exp: "Because of diminishing sensitivity, the same absolute change has more psychological impact when the starting amount is small. So $10 feels much larger on a $20 item."
+},
+{
+q: "Airline wants fewer checked bags.",
+options: [
+"A. $200 flight + $40 bag",
+"B. $240 flight with $40 discount without bag"
+],
+correct: 0,
+exp: "A bag fee is a salient surcharge and therefore a loss. If the goal is to discourage bags while keeping the ticket price low, the surcharge frame is stronger."
+},
+{
+q: "Restaurant wants more combo purchases.",
+options: [
+"A. Main item for $12, combo add-on for +$8",
+"B. Full meal for $20, save $8 if you skip the combo"
+],
+correct: 1,
+exp: "When the full meal is the reference point, skipping the combo feels like losing something. That generally pushes more people into the combo."
+},
+{
+q: "Employer wants higher effort.",
+options: [
+"A. $60k salary + $5k bonus",
+"B. $65k salary with $5k at risk if targets are not met"
+],
+correct: 1,
+exp: "People work harder to avoid losses than to chase equivalent gains. Putting $5k at risk should therefore be more motivating than offering a separate $5k bonus."
+},
+{
+q: "App sells the same amount of in-game currency either way. Which framing should increase perceived value more?",
+options: [
+"A. 100 coins + 20 bonus coins free",
+"B. 120 coins total"
+],
+correct: 0,
+exp: "These are economically equivalent, but separate gains can feel larger than one combined gain. Saying there is a bonus makes the offer feel more attractive."
+},
+{
+q: "Hotel wants more bookings.",
+options: [
+"A. $200 all-in",
+"B. $170 + $30 fee"
+],
+correct: 0,
+exp: "A separate fee feels like an extra loss, especially late in the decision process. An all-in price avoids that friction and usually helps conversion."
+}
+];
+
+const hard = [
+{
+q: "A conference wants to maximize attendance but discourage VIP uptake because VIP seats are scarce.",
+options: [
+"A. Conference ticket $300, VIP upgrade +$150",
+"B. VIP package $450, save $150 with standard access"
+],
+correct: 0,
+exp: "The conference should keep the base price low to protect attendance, then make VIP a painful surcharge. That combination serves both goals at once."
+},
+{
+q: "A software company wants to maximize Pro subscriptions rather than Basic subscriptions.",
+options: [
+"A. Basic $12, Pro +$8",
+"B. Pro $20, save $8 with Basic"
+],
+correct: 1,
+exp: "Here the company wants people in the premium tier, so it should make Pro the reference point. Choosing Basic then feels like giving something up."
+},
+{
+q: "A yoga retreat charges $700 for classes, $700 for a bed in a double room, and $1,250 for a single room. The goal is to maximize retreat sales while also steering people into doubles.",
+options: [
+"A. Retreat from $1,400, private room upgrade +$550",
+"B. Private-room retreat $1,950, save $550 by sharing"
+],
+correct: 0,
+exp: "If the goal is both attendance and double occupancy, the retreat should set the low total price as the reference point and make the single room the painful upgrade. That keeps the retreat itself feeling cheaper while discouraging singles."
+},
+{
+q: "A course provider wants as many people as possible to buy the course, but does not especially care whether they add the certificate.",
+options: [
+"A. Course $100, certificate +$30",
+"B. Certified course $130, save $30 without certificate"
+],
+correct: 0,
+exp: "Because the main goal is course adoption, the low entry price should be the reference point. The certificate should be the add-on, not the base."
+},
+{
+q: "A movie theater wants to maximize purchase of the popcorn-and-drink bundle, not just ticket sales.",
+options: [
+"A. Ticket $12, combo +$8",
+"B. Full movie night $20, save $8 without snacks"
+],
+correct: 1,
+exp: "Now the bundle is the target behavior. So the theater should make the full experience the reference point and frame skipping snacks as giving something up."
+},
+{
+q: "A parking garage wants as many drivers as possible to park there, but wants to discourage use of its limited covered spots.",
+options: [
+"A. Parking $10, covered spot +$5",
+"B. Covered parking $15, save $5 with uncovered parking"
+],
+correct: 0,
+exp: "The garage should keep the base parking price low to preserve demand, then use a surcharge to deter the scarce premium option."
+},
+{
+q: "An online store wants larger basket sizes.",
+options: [
+"A. $5 shipping on every order",
+"B. Free shipping on orders above $50"
+],
+correct: 1,
+exp: "A free-shipping threshold creates a reference point and a goal. Once shoppers are near $50, the prospect of missing free shipping feels like a loss and pushes basket size upward."
+},
+{
+q: "A food delivery app mainly wants more total orders, not necessarily more delivery usage per order.",
+options: [
+"A. Food $20, delivery +$5",
+"B. $25 delivered, save $5 with pickup"
+],
+correct: 0,
+exp: "If the main goal is total orders, the app should preserve the lower base price. Pricing everything as $25 risks reducing overall demand."
+},
+{
+q: "A charity wants a donation offer to feel more impactful without changing the actual economics.",
+options: [
+"A. Donate $50",
+"B. Donate $50 and we will add another $50"
+],
+correct: 1,
+exp: "The second frame separates the donor's contribution and the matched contribution into two gains. Separate gains often feel larger and more vivid than one combined amount."
+},
+{
+q: "A retailer wants fewer product returns after purchase.",
+options: [
+"A. $10 restocking fee for returns",
+"B. $10 refund bonus if you keep the product"
+],
+correct: 0,
+exp: "A restocking fee is a direct loss and should discourage returns more than an equivalent gain for not returning the item."
+}
+];
+
+let totalScore = 0;
+let easyScore = 0;
+let hardScore = 0;
+const totalMax = easy.length + hard.length;
+document.getElementById('score-max').textContent = totalMax;
+
+function updateScoreboard() {
+  document.getElementById('score-total').textContent = totalScore;
+  document.getElementById('score-easy').textContent = easyScore;
+  document.getElementById('score-hard').textContent = hardScore;
+}
+
+function render(set, containerId, difficulty) {
+  const container = document.getElementById(containerId);
+
+  set.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'question';
+
+    const q = document.createElement('p');
+    q.innerHTML = '<strong>' + (i + 1) + '.</strong> ' + item.q;
+    div.appendChild(q);
+
+    const optionsWrap = document.createElement('div');
+    optionsWrap.className = 'options';
+    div.appendChild(optionsWrap);
+
+    const exp = document.createElement('div');
+    exp.className = 'explanation';
+
+    item.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.textContent = opt;
+      btn.onclick = () => {
+        if (div.dataset.answered === 'true') return;
+        div.dataset.answered = 'true';
+
+        const allButtons = optionsWrap.querySelectorAll('button');
+        allButtons.forEach((b, bIdx) => {
+          b.disabled = true;
+          if (bIdx === item.correct) b.classList.add('correct-choice');
+        });
+
+        const correctText = item.options[item.correct];
+        if (idx === item.correct) {
+          btn.classList.add('correct-choice');
+          totalScore += 1;
+          if (difficulty === 'easy') easyScore += 1;
+          if (difficulty === 'hard') hardScore += 1;
+          exp.innerHTML = '<span class="correct">Correct.</span> The right answer is <strong>' + correctText + '</strong>. ' + item.exp;
+        } else {
+          btn.classList.add('wrong-choice');
+          exp.innerHTML = '<span class="incorrect">Incorrect.</span> The right answer is <strong>' + correctText + '</strong>. ' + item.exp;
+        }
+
+        exp.style.display = 'block';
+        updateScoreboard();
+        maybeShowFinalScore();
+      };
+      optionsWrap.appendChild(btn);
+    });
+
+    div.appendChild(exp);
+    container.appendChild(div);
+  });
+}
+
+function maybeShowFinalScore() {
+  const answered = document.querySelectorAll('.question[data-answered="true"]').length;
+  if (answered !== totalMax) return;
+
+  let final = document.getElementById('final-score');
+  if (!final) {
+    final = document.createElement('div');
+    final.id = 'final-score';
+    final.className = 'final-score';
+    document.body.appendChild(final);
+  }
+
+  const pct = Math.round((totalScore / totalMax) * 100);
+  let message = 'Nice work.';
+  if (pct >= 90) message = 'Excellent grasp of the tradeoffs.';
+  else if (pct >= 75) message = 'Strong understanding overall.';
+  else if (pct >= 60) message = 'Decent understanding, but there are still a few mixed cases to review.';
+  else message = 'Worth reviewing how reference points and losses interact with the specific goal in each problem.';
+
+  final.innerHTML = '<h2>Final Score</h2>' +
+    '<p><strong>Total:</strong> ' + totalScore + '/' + totalMax + ' (' + pct + '%)</p>' +
+    '<p><strong>Easy:</strong> ' + easyScore + '/10<br><strong>Difficult:</strong> ' + hardScore + '/10</p>' +
+    '<p>' + message + '</p>';
+}
+
+render(easy, 'easy', 'easy');
+render(hard, 'hard', 'hard');
+updateScoreboard();
+</script>
+
+</body>
+</html>
